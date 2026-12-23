@@ -55,14 +55,7 @@ button { font: inherit; border: 0; touch-action: none; -webkit-user-select: none
 }
 .side.r { --bg: var(--white); --fg: var(--red); }
 
-.name {
-  width: 100%; height: 11vh; flex: none; text-align: center; font: inherit; font-size: calc(5 * var(--u));
-  color: var(--fg); background: transparent; border: 0; border-bottom: 3px dashed currentColor; border-radius: 0;
-  outline: 0; padding: 0; -webkit-user-select: text; user-select: text; touch-action: manipulation;
-}
-.name::placeholder { color: var(--fg); opacity: .7; }
-.name:focus { border-bottom-style: solid; }
-.name[readonly] { border-bottom-color: transparent; pointer-events: none; }
+.name { height: 11vh; flex: none; display: flex; align-items: center; font-size: calc(7 * var(--u)); line-height: 1; }
 
 .num {
   flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
@@ -102,7 +95,7 @@ body[data-win=l] #band { background: var(--red); color: var(--white); }
 body[data-win=r] #band { background: var(--white); color: var(--red); }
 body[data-state=result] .side { padding-top: 2vh; padding-bottom: calc(17vh + env(safe-area-inset-bottom) / 2); }
 body[data-state=result] .side { border-top: 3px solid var(--fg); }
-body[data-state=result] .name { height: 8vh; }
+body[data-state=result] .name { height: 8vh; font-size: calc(5 * var(--u)); }
 body[data-state=result] .stop { display: none; }
 body[data-state=result] .diff { display: block; }
 body[data-state=result] #main {
@@ -130,13 +123,13 @@ body[data-state=result] #main {
   </div>
   <div id="sides">
     <section class="side l">
-      <input class="name" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="左の人の名前">
+      <div class="name">赤</div>
       <div class="num"></div>
       <div class="diff"><small>10秒との差</small><b></b></div>
       <button class="stop" type="button"></button>
     </section>
     <section class="side r">
-      <input class="name" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="右の人の名前">
+      <div class="name">白</div>
       <div class="num"></div>
       <div class="diff"><small>10秒との差</small><b></b></div>
       <button class="stop" type="button"></button>
@@ -157,15 +150,13 @@ const $ = s => document.querySelector(s);
 const body = document.body, band = $('#band'), bandText = $('#bandText'), mainBtn = $('#main'), redo = $('#redo');
 const players = ['l', 'r'].map((key, i) => {
   const el = $('.side.' + key);
-  return { key, fallback: ['左の人', '右の人'][i], stopped: null,
-    name: el.querySelector('.name'), num: el.querySelector('.num'),
+  return { key, label: ['赤', '白'][i], stopped: null, num: el.querySelector('.num'),
     diff: el.querySelector('.diff b'), btn: el.querySelector('.stop') };
 });
 
-let state = 'ready', startAt = 0, guardUntil = 0, tie = false;
+let state = 'ready', startAt = 0, guardUntil = 0;
 
 const fmt = c => (c / 100).toFixed(2);
-const label = p => p.name.value.trim() || p.fallback;
 
 // 指が触れた瞬間の時刻。画面の処理が遅れても、タイムはずれない
 function touchTime(e) {
@@ -175,42 +166,17 @@ function touchTime(e) {
 
 function setNum(p, text) { p.num.textContent = text; p.num.classList.toggle('long', text.length > 5); }
 
-function fit(el, box, max) {   // 長い名前は、枠に入るまで文字を小さくする
-  el.style.fontSize = '';
-  const base = parseFloat(getComputedStyle(el).fontSize), w = el.tagName === 'INPUT' ? inputWidth(el) : el.scrollWidth;
-  if (w > box * max) el.style.fontSize = Math.max(16, base * box * max / w) + 'px';
-}
-const ruler = document.createElement('canvas').getContext('2d');
-function inputWidth(el) {
-  const s = getComputedStyle(el);
-  ruler.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-  return ruler.measureText(el.value).width;
-}
-function fitAll() {
-  for (const p of players) fit(p.name, p.name.clientWidth, .96);
-  bandText.style.fontSize = '';
-  if (state === 'result') {
-    bandText.style.display = 'inline-block';
-    fit(bandText, band.clientWidth, .92);
-  }
-}
-
 function setState(s) {
   state = s;
   body.dataset.state = s;
   mainBtn.hidden = s === 'running';
   redo.hidden = s !== 'running';
-  for (const p of players) {
-    p.name.readOnly = s !== 'ready';
-    p.name.placeholder = s === 'ready' ? '名前を入れる' : p.fallback;
-  }
 }
 
-function ready(clearNames) {
+function ready() {
   delete body.dataset.win;
   for (const p of players) {
     p.stopped = null;
-    if (clearNames) p.name.value = '';
     setNum(p, '0.00');
     p.diff.textContent = '';
     p.btn.textContent = 'ストップ';
@@ -219,11 +185,9 @@ function ready(clearNames) {
   bandText.textContent = '10秒ぴったり対決';
   mainBtn.textContent = 'スタート';
   setState('ready');
-  fitAll();
 }
 
 function start(t) {
-  document.activeElement.blur();
   startAt = t;
   setState('running');
   tick();
@@ -248,7 +212,7 @@ function stop(p, t) {
 function showResult() {
   // 画面に出る 1/100秒の数字どうしで比べる(見た目が同じ差なのに勝ち負けが付くのを防ぐ)
   const [a, b] = players.map(p => Math.abs(p.stopped - TARGET));
-  tie = a === b;
+  const tie = a === b;
   for (const p of players) {
     const d = p.stopped - TARGET;
     setNum(p, fmt(p.stopped));
@@ -256,11 +220,10 @@ function showResult() {
   }
   const winner = tie ? null : players[a < b ? 0 : 1];
   if (winner) body.dataset.win = winner.key;
-  bandText.textContent = winner ? label(winner) + 'の勝ち!' : '同じ差!もう1回';
+  bandText.textContent = winner ? winner.label + 'の勝ち!' : '同じ差!もう1回';
   mainBtn.textContent = tie ? 'もう1回' : '次の試合';
   guardUntil = performance.now() + GUARD_MS;
   setState('result');
-  fitAll();
 }
 
 // ---- 押したとき(指が離れるのを待たず、触れた瞬間に反応する)----
@@ -268,24 +231,20 @@ for (const p of players) {
   p.btn.addEventListener('pointerdown', e => stop(p, touchTime(e)));
   // 念のための二重受け。先に届いた方だけが効く
   p.btn.addEventListener('touchstart', e => { e.preventDefault(); stop(p, touchTime(e)); }, { passive: false });
-  p.name.addEventListener('input', fitAll);
-  p.name.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) p.name.blur(); });
-  p.name.addEventListener('blur', () => window.scrollTo(0, 0));
 }
 mainBtn.addEventListener('pointerdown', e => {
   if (state === 'ready') start(touchTime(e));
-  else if (state === 'result' && performance.now() >= guardUntil) ready(!tie);
+  else if (state === 'result' && performance.now() >= guardUntil) ready();
 });
 let holdTimer = 0;
 const release = () => { clearTimeout(holdTimer); redo.classList.remove('holding'); };
 redo.addEventListener('pointerdown', () => {
   redo.classList.add('holding');
-  holdTimer = setTimeout(() => { release(); if (state === 'running') ready(false); }, 700);
+  holdTimer = setTimeout(() => { release(); if (state === 'running') ready(); }, 700);
 });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) redo.addEventListener(ev, release);
 
 for (const ev of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
-addEventListener('resize', fitAll);
 
 // ---- 画面が勝手に消えないようにする ----
 let lock = null;
@@ -294,7 +253,7 @@ async function keepAwake() {
 }
 document.addEventListener('pointerup', keepAwake);   // Safari は指を離したときでないと許可しないことがある
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (state === 'running') ready(false); }   // 途中で画面が切れた試合は無効
+  if (document.hidden) { if (state === 'running') ready(); }   // 途中で画面が切れた試合は無効
   else keepAwake();
 });
 
@@ -308,7 +267,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }).catch(() => {});
 }
 
-ready(true);
+ready();
 </script>
 </body>
 </html>

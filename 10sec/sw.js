@@ -1,5 +1,5 @@
 // 中身を変えたら、この番号を上げる(上げないと iPad に古い画面が残る)
-const CACHE = 'ten-seconds-v1';
+const CACHE = 'ten-seconds-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
