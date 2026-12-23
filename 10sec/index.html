@@ -111,7 +111,7 @@ body[data-state=result] #main {
 }
 /* 3人・4人のとき。1人分の幅が狭くなるので文字を小さくする */
 body:not([data-n="2"]) .side { padding-left: calc(1.5 * var(--u)); padding-right: calc(1.5 * var(--u)); }
-body:not([data-n="2"])[data-state=ready] .num { visibility: hidden; }   /* 真ん中の「スタート」と重なるため */
+body[data-n="3"][data-state=ready] .num { visibility: hidden; }   /* 真ん中の「スタート」と重なるため */
 body[data-n="3"] .num { font-size: calc(10 * var(--u)); }
 body[data-n="3"] .num.long { font-size: calc(8 * var(--u)); }
 body[data-n="3"] .stop { font-size: calc(6 * var(--u)); }
@@ -120,6 +120,35 @@ body[data-n="4"] .num { font-size: calc(7.6 * var(--u)); }
 body[data-n="4"] .num.long { font-size: calc(6 * var(--u)); }
 body[data-n="4"] .stop { font-size: calc(4.8 * var(--u)); }
 body[data-n="4"] .diff b { font-size: calc(3.4 * var(--u)); }
+/* 4人のとき(結果の画面以外)。iPad を平らに置いて、四隅から1人ずつ押す。
+   文字は、それぞれの角に立つ人から見て正しい向きに回す */
+.l { --turn: 135deg; } .r { --turn: -135deg; } .b { --turn: 45deg; } .y { --turn: -45deg; }
+body.corner #sides { grid: 1fr 1fr / 1fr 1fr; }
+body.corner .side { position: relative; padding: 0; }
+body.corner .side .stop { position: absolute; width: 38vh; height: 38vh; padding: 0; }
+body.corner .l .stop { left: 0; top: 0; border-radius: 0 0 100% 0; }
+body.corner .r .stop { right: 0; top: 0; border-radius: 0 0 0 100%; }
+body.corner .b .stop { left: 0; bottom: 0; border-radius: 0 100% 0 0; }
+body.corner .y .stop { right: 0; bottom: 0; border-radius: 100% 0 0 0; }
+body.corner .side .name, body.corner .side .num, body.corner .stop span {
+  position: absolute; display: block; width: max-content; height: auto; padding: 0; line-height: 1; white-space: nowrap;
+}
+body.corner .stop span { --d: 16.5vh; }          /* 角からの近さ */
+body.corner .side .num { --d: 32vh; font-size: calc(7.6 * var(--u)); }
+body.corner .side .name { --d: 39.5vh; font-size: calc(5 * var(--u)); }
+body.corner .l .name, body.corner .l .num, body.corner .l span { left: var(--d); top: var(--d); transform: translate(-50%, -50%) rotate(var(--turn)); }
+body.corner .r .name, body.corner .r .num, body.corner .r span { right: var(--d); top: var(--d); transform: translate(50%, -50%) rotate(var(--turn)); }
+body.corner .b .name, body.corner .b .num, body.corner .b span { left: var(--d); bottom: var(--d); transform: translate(-50%, 50%) rotate(var(--turn)); }
+body.corner .y .name, body.corner .y .num, body.corner .y span { right: var(--d); bottom: var(--d); transform: translate(50%, 50%) rotate(var(--turn)); }
+/* 上の帯は無くして、中身を真ん中の列に並べる(題名 → スタート → 人数) */
+body.corner #band { position: absolute; inset: 0; z-index: 1; height: auto; padding: 0; background: none; pointer-events: none; }
+body.corner #band button { pointer-events: auto; }
+body.corner #main { top: 50%; z-index: 2; }
+body.corner #bandText { position: absolute; left: 50%; top: 27vh; transform: translate(-50%, -50%); padding: .5em 1em; border-radius: 99px; background: var(--ink); font-size: calc(2.4 * var(--u)); }
+body.corner #pick { right: auto; left: 50%; bottom: auto; top: 73vh; transform: translate(-50%, -50%); padding: calc(.7 * var(--u)); height: auto; border-radius: 99px; background: var(--ink); }
+body.corner #pick button { height: 6.6vh; }
+body.corner #redo { right: auto; left: 50%; bottom: auto; top: 50%; transform: translate(-50%, -50%); height: 8vh; box-shadow: 0 0 0 calc(.5 * var(--u)) var(--white); }
+body.corner #saved { left: 50%; bottom: auto; top: 3vh; transform: translateX(-50%); padding: .4em 1em; border-radius: 99px; background: var(--ink); }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #bandText { animation: none !important; } }
 
@@ -146,25 +175,25 @@ body[data-n="4"] .diff b { font-size: calc(3.4 * var(--u)); }
       <div class="name">赤</div>
       <div class="num"></div>
       <div class="diff"><small>10秒との差</small><b></b></div>
-      <button class="stop" type="button"></button>
+      <button class="stop" type="button"><span></span></button>
     </section>
     <section class="side r">
       <div class="name">白</div>
       <div class="num"></div>
       <div class="diff"><small>10秒との差</small><b></b></div>
-      <button class="stop" type="button"></button>
+      <button class="stop" type="button"><span></span></button>
     </section>
     <section class="side b">
       <div class="name">青</div>
       <div class="num"></div>
       <div class="diff"><small>10秒との差</small><b></b></div>
-      <button class="stop" type="button"></button>
+      <button class="stop" type="button"><span></span></button>
     </section>
     <section class="side y">
       <div class="name">黄</div>
       <div class="num"></div>
       <div class="diff"><small>10秒との差</small><b></b></div>
-      <button class="stop" type="button"></button>
+      <button class="stop" type="button"><span></span></button>
     </section>
   </div>
   <button id="main" type="button"></button>
@@ -183,7 +212,7 @@ const body = document.body, band = $('#band'), bandText = $('#bandText'), mainBt
 const everyone = ['l', 'r', 'b', 'y'].map((key, i) => {
   const el = $('.side.' + key);
   return { key, el, label: ['赤', '白', '青', '黄'][i], stopped: null, name: el.querySelector('.name'), num: el.querySelector('.num'),
-    diff: el.querySelector('.diff b'), btn: el.querySelector('.stop') };
+    diff: el.querySelector('.diff b'), btn: el.querySelector('.stop'), btnText: el.querySelector('.stop span') };
 });
 
 let players = everyone.slice(0, 2);   // 今の試合に出る人
@@ -202,6 +231,7 @@ function setNum(p, text) { p.num.textContent = text; p.num.classList.toggle('lon
 function setState(s) {
   state = s;
   body.dataset.state = s;
+  body.classList.toggle('corner', players.length === 4 && s !== 'result');
   mainBtn.hidden = s === 'running';
   redo.hidden = s !== 'running';
   pick.hidden = s !== 'ready';
@@ -222,7 +252,7 @@ function ready() {
     p.name.textContent = p.label;
     setNum(p, '0.00');
     p.diff.textContent = '';
-    p.btn.textContent = 'ストップ';
+    p.btnText.textContent = 'ストップ';
     p.btn.classList.remove('done');
   }
   bandText.textContent = '10秒ぴったり対決';
@@ -247,7 +277,7 @@ function stop(p, t) {
   if (state !== 'running' || p.stopped !== null) return;
   p.stopped = Math.max(0, Math.round((t - startAt) / 10));
   setNum(p, MASK);
-  p.btn.textContent = '止めた!';
+  p.btnText.textContent = '止めた!';
   p.btn.classList.add('done');
   if (players.every(q => q.stopped !== null)) showResult();
 }
