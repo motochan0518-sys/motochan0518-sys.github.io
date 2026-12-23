@@ -111,21 +111,18 @@ body[data-state=result] #main {
 }
 /* 3人・4人のとき。1人分の幅が狭くなるので文字を小さくする */
 body:not([data-n="2"]) .side { padding-left: calc(1.5 * var(--u)); padding-right: calc(1.5 * var(--u)); }
-body[data-n="3"][data-state=ready] .num { visibility: hidden; }   /* 真ん中の「スタート」と重なるため */
 body[data-n="3"] .num { font-size: calc(10 * var(--u)); }
 body[data-n="3"] .num.long { font-size: calc(8 * var(--u)); }
-body[data-n="3"] .stop { font-size: calc(6 * var(--u)); }
 body[data-n="3"] .diff b { font-size: calc(4.8 * var(--u)); }
 body[data-n="4"] .num { font-size: calc(7.6 * var(--u)); }
 body[data-n="4"] .num.long { font-size: calc(6 * var(--u)); }
-body[data-n="4"] .stop { font-size: calc(4.8 * var(--u)); }
 body[data-n="4"] .diff b { font-size: calc(3.4 * var(--u)); }
-/* 4人のとき(結果の画面以外)。iPad を平らに置いて、四隅から1人ずつ押す。
+/* 3人・4人のとき(結果の画面以外)。iPad を平らに置いて、四隅から1人ずつ押す(3人なら右下は空き)。
    文字は、それぞれの角に立つ人から見て正しい向きに回す */
 .l { --turn: 135deg; } .r { --turn: -135deg; } .b { --turn: 45deg; } .y { --turn: -45deg; }
 body.corner #sides { grid: 1fr 1fr / 1fr 1fr; }
 body.corner .side { position: relative; padding: 0; }
-body.corner .side .stop { position: absolute; width: 38vh; height: 38vh; padding: 0; }
+body.corner .side .stop { position: absolute; width: 38vh; height: 38vh; padding: 0; font-size: calc(4.8 * var(--u)); }
 body.corner .l .stop { left: 0; top: 0; border-radius: 0 0 100% 0; }
 body.corner .r .stop { right: 0; top: 0; border-radius: 0 0 0 100%; }
 body.corner .b .stop { left: 0; bottom: 0; border-radius: 0 100% 0 0; }
@@ -231,7 +228,7 @@ function setNum(p, text) { p.num.textContent = text; p.num.classList.toggle('lon
 function setState(s) {
   state = s;
   body.dataset.state = s;
-  body.classList.toggle('corner', players.length === 4 && s !== 'result');
+  body.classList.toggle('corner', players.length > 2 && s !== 'result');
   mainBtn.hidden = s === 'running';
   redo.hidden = s !== 'running';
   pick.hidden = s !== 'ready';
