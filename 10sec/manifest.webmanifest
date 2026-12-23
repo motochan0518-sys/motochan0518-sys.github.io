@@ -1,0 +1,9 @@
+{
+  "name": "10秒ぴったり対決", "short_name": "10秒対決", "lang": "ja",
+  "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
+  "background_color": "#1b181a", "theme_color": "#1b181a",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
