@@ -15,7 +15,7 @@
 <link rel="icon" href="icon-180.png">
 <style>
 :root {
-  --red: #b5122b; --white: #fff; --ink: #1b181a;
+  --red: #b5122b; --white: #fff; --ink: #1b181a; --blue: #1746a2; --yellow: #ffc81e;
   --u: min(1vw, 1.4vh);               /* 画面の大きさに合わせて伸び縮みする1目盛り */
   --num: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
@@ -44,16 +44,23 @@ button { font: inherit; border: 0; touch-action: none; -webkit-user-select: none
   border-radius: 99px; color: var(--white); font-size: calc(1.7 * var(--u));
   background: linear-gradient(var(--red), var(--red)) no-repeat left / 0 100% #453f42;
 }
+#pick { position: absolute; right: calc(2 * var(--u)); bottom: 1.2vh; height: 6.6vh; display: flex; gap: calc(.8 * var(--u)); }
+#pick button { width: calc(7 * var(--u)); border-radius: 99px; font-size: calc(2.2 * var(--u)); color: var(--white); background: #453f42; }
+#pick button[aria-pressed=true] { background: var(--white); color: var(--ink); }
 #redo.holding { background-size: 100% 100%; transition: background-size .7s linear; }
 
-#sides { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
+/* 4人の色。左から 赤・白・青・黄 */
+.l, [data-win=l] #band { --bg: var(--red); --fg: var(--white); }
+.r, [data-win=r] #band { --bg: var(--white); --fg: var(--red); }
+.b, [data-win=b] #band { --bg: var(--blue); --fg: var(--white); }
+.y, [data-win=y] #band { --bg: var(--yellow); --fg: var(--ink); }
+
+#sides { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .side {
-  --bg: var(--red); --fg: var(--white);
   min-width: 0; background: var(--bg); color: var(--fg);
   display: flex; flex-direction: column; align-items: center;
   padding: 2.5vh calc(2.5 * var(--u)) calc(3vh + env(safe-area-inset-bottom) / 2);
 }
-.side.r { --bg: var(--white); --fg: var(--red); }
 
 .name { height: 11vh; flex: none; display: flex; align-items: center; font-size: calc(7 * var(--u)); line-height: 1; }
 
@@ -91,8 +98,7 @@ body[data-state=ready] .r .num { padding-left: calc(8 * var(--u)); }
 /* 結果 */
 body[data-state=result] #band { height: calc(32vh + env(safe-area-inset-top)); }
 body[data-state=result] #bandText { font-size: calc(11 * var(--u)); letter-spacing: 0; animation: pop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
-body[data-win=l] #band { background: var(--red); color: var(--white); }
-body[data-win=r] #band { background: var(--white); color: var(--red); }
+body[data-win] #band { background: var(--bg); color: var(--fg); }
 body[data-state=result] .side { padding-top: 2vh; padding-bottom: calc(17vh + env(safe-area-inset-bottom) / 2); }
 body[data-state=result] .side { border-top: 3px solid var(--fg); }
 body[data-state=result] .name { height: 8vh; font-size: calc(5 * var(--u)); }
@@ -103,6 +109,17 @@ body[data-state=result] #main {
   width: calc(34 * var(--u)); height: 12vh; border-radius: 99px; box-shadow: 0 0 0 calc(.6 * var(--u)) var(--white);
   font-size: calc(4 * var(--u));
 }
+/* 3人・4人のとき。1人分の幅が狭くなるので文字を小さくする */
+body:not([data-n="2"]) .side { padding-left: calc(1.5 * var(--u)); padding-right: calc(1.5 * var(--u)); }
+body:not([data-n="2"])[data-state=ready] .num { visibility: hidden; }   /* 真ん中の「スタート」と重なるため */
+body[data-n="3"] .num { font-size: calc(10 * var(--u)); }
+body[data-n="3"] .num.long { font-size: calc(8 * var(--u)); }
+body[data-n="3"] .stop { font-size: calc(6 * var(--u)); }
+body[data-n="3"] .diff b { font-size: calc(4.8 * var(--u)); }
+body[data-n="4"] .num { font-size: calc(7.6 * var(--u)); }
+body[data-n="4"] .num.long { font-size: calc(6 * var(--u)); }
+body[data-n="4"] .stop { font-size: calc(4.8 * var(--u)); }
+body[data-n="4"] .diff b { font-size: calc(3.4 * var(--u)); }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #bandText { animation: none !important; } }
 
@@ -114,11 +131,14 @@ body[data-state=result] #main {
 @media (orientation: portrait) { #turn { display: flex; } }
 </style>
 </head>
-<body data-state="ready">
+<body data-state="ready" data-n="2">
 <div id="stage">
   <div id="band">
     <span id="saved"></span>
     <span id="bandText"></span>
+    <div id="pick" role="group" aria-label="人数">
+      <button type="button" data-n="2">2人</button><button type="button" data-n="3">3人</button><button type="button" data-n="4">4人</button>
+    </div>
     <button id="redo" type="button" hidden>長押しでやり直す</button>
   </div>
   <div id="sides">
@@ -130,6 +150,18 @@ body[data-state=result] #main {
     </section>
     <section class="side r">
       <div class="name">白</div>
+      <div class="num"></div>
+      <div class="diff"><small>10秒との差</small><b></b></div>
+      <button class="stop" type="button"></button>
+    </section>
+    <section class="side b">
+      <div class="name">青</div>
+      <div class="num"></div>
+      <div class="diff"><small>10秒との差</small><b></b></div>
+      <button class="stop" type="button"></button>
+    </section>
+    <section class="side y">
+      <div class="name">黄</div>
       <div class="num"></div>
       <div class="diff"><small>10秒との差</small><b></b></div>
       <button class="stop" type="button"></button>
@@ -147,13 +179,14 @@ const GUARD_MS = 800;       // 結果が出た直後、連打で「次の試合�
 const MASK = '?.??';
 
 const $ = s => document.querySelector(s);
-const body = document.body, band = $('#band'), bandText = $('#bandText'), mainBtn = $('#main'), redo = $('#redo');
-const players = ['l', 'r'].map((key, i) => {
+const body = document.body, band = $('#band'), bandText = $('#bandText'), mainBtn = $('#main'), redo = $('#redo'), pick = $('#pick');
+const everyone = ['l', 'r', 'b', 'y'].map((key, i) => {
   const el = $('.side.' + key);
-  return { key, label: ['赤', '白'][i], stopped: null, num: el.querySelector('.num'),
+  return { key, el, label: ['赤', '白', '青', '黄'][i], stopped: null, name: el.querySelector('.name'), num: el.querySelector('.num'),
     diff: el.querySelector('.diff b'), btn: el.querySelector('.stop') };
 });
 
+let players = everyone.slice(0, 2);   // 今の試合に出る人
 let state = 'ready', startAt = 0, guardUntil = 0;
 
 const fmt = c => (c / 100).toFixed(2);
@@ -171,12 +204,22 @@ function setState(s) {
   body.dataset.state = s;
   mainBtn.hidden = s === 'running';
   redo.hidden = s !== 'running';
+  pick.hidden = s !== 'ready';
+}
+
+function setCount(n) {
+  players = everyone.slice(0, n);
+  body.dataset.n = n;
+  everyone.forEach((p, i) => { p.el.hidden = i >= n; });
+  for (const b of pick.children) b.setAttribute('aria-pressed', +b.dataset.n === n);
+  ready();
 }
 
 function ready() {
   delete body.dataset.win;
   for (const p of players) {
     p.stopped = null;
+    p.name.textContent = p.label;
     setNum(p, '0.00');
     p.diff.textContent = '';
     p.btn.textContent = 'ストップ';
@@ -211,14 +254,16 @@ function stop(p, t) {
 
 function showResult() {
   // 画面に出る 1/100秒の数字どうしで比べる(見た目が同じ差なのに勝ち負けが付くのを防ぐ)
-  const [a, b] = players.map(p => Math.abs(p.stopped - TARGET));
-  const tie = a === b;
+  const gap = p => Math.abs(p.stopped - TARGET);
+  const best = Math.min(...players.map(gap)), top = players.filter(p => gap(p) === best);
+  const tie = top.length > 1;   // 1位が2人以上なら、全員でもう1回
   for (const p of players) {
     const d = p.stopped - TARGET;
+    if (players.length > 2) p.name.textContent = p.label + ' ' + (1 + players.filter(q => gap(q) < gap(p)).length) + '位';
     setNum(p, fmt(p.stopped));
     p.diff.textContent = d === 0 ? 'ぴったり!' : fmt(Math.abs(d)) + '秒 ' + (d < 0 ? '早い' : '遅い');
   }
-  const winner = tie ? null : players[a < b ? 0 : 1];
+  const winner = tie ? null : top[0];
   if (winner) body.dataset.win = winner.key;
   bandText.textContent = winner ? winner.label + 'の勝ち!' : '同じ差!もう1回';
   mainBtn.textContent = tie ? 'もう1回' : '次の試合';
@@ -227,11 +272,12 @@ function showResult() {
 }
 
 // ---- 押したとき(指が離れるのを待たず、触れた瞬間に反応する)----
-for (const p of players) {
+for (const p of everyone) {
   p.btn.addEventListener('pointerdown', e => stop(p, touchTime(e)));
   // 念のための二重受け。先に届いた方だけが効く
   p.btn.addEventListener('touchstart', e => { e.preventDefault(); stop(p, touchTime(e)); }, { passive: false });
 }
+for (const b of pick.children) b.addEventListener('pointerdown', () => { if (state === 'ready') setCount(+b.dataset.n); });
 mainBtn.addEventListener('pointerdown', e => {
   if (state === 'ready') start(touchTime(e));
   else if (state === 'result' && performance.now() >= guardUntil) ready();
@@ -267,7 +313,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }).catch(() => {});
 }
 
-ready();
+setCount(2);
 </script>
 </body>
 </html>
